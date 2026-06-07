@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LEARNER
+  INSTRUCTOR
+  ADMIN
+}
+
+enum LessonType {
+  VIDEO
+  ARTICLE
+  QUIZ
+  PDF
+  SLIDE
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  preferredLanguage String     @default("en")
+  role              Role       @default(LEARNER)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  progress          Progress[]
+  chatLogs          ChatLog[]
+
+  @@index([preferredLanguage])
+}
+
+model Module {
+  id              String     @id @default(cuid())
+  title           String
+  description     String
+  language        String     @default("en")
+  category        String
+  level           String     @default("beginner")
+  previewImageUrl String?
+  officialReferences Json?
+  estimatedMins   Int        @default(30)
+  isPublished     Boolean    @default(false)
+  publishedAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  lessons         Lesson[]
+  quizzes         Quiz[]
+  progress        Progress[]
+
+  @@index([isPublished, language])
+  @@index([category])
+}
+
+model Lesson {
+  id          String     @id @default(cuid())
+  moduleId    String
+  title       String
+  summary     String?
+  type        LessonType @default(VIDEO)
+  content     String?
+  videoUrl    String?
+  captionUrl  String?
+  resourceUrl String?
+  order       Int
+  durationSec Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  module      Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  quizzes     Quiz[]
+  progress    Progress[]
+
+  @@unique([moduleId, order])
+  @@index([type])
+}
+
+model Quiz {
+  id          String     @id @default(cuid())
+  moduleId    String
+  lessonId    String?
+  title       String
+  passingPct  Int        @default(70)
+  timeLimitSec Int?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  module      Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lesson      Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  questions   Question[]
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  quizId      String
+  prompt      String
+  type        String   @default("multiple_choice")
+  explanation String?
+  order       Int
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers     Answer[]
+
+  @@unique([quizId, order])
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean  @default(false)
+  order      Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, order])
+}
+
+model Progress {
+  id               String   @id @default(cuid())
+  userId           String
+  moduleId         String
+  lessonId         String?
+  completed        Boolean  @default(false)
+  scorePct         Int?
+  lastPositionSec  Int      @default(0)
+  completedAt      DateTime?
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module           Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lesson           Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, moduleId, lessonId])
+  @@index([userId, completed])
+}
+
+model ChatLog {
+  id             String   @id @default(cuid())
+  userId         String?
+  inputLanguage  String   @default("en")
+  userMessage    String
+  botResponse    String
+  confidence     Float    @default(0.82)
+  createdAt      DateTime @default(now())
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([inputLanguage])
+  @@index([createdAt])
+}

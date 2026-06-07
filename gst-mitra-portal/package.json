@@ -1,0 +1,14 @@
+{
+  "name": "gst-mitra-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack GST e-learning and support portal.",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "test:server": "npm --prefix server test",
+    "build:client": "npm --prefix client run build",
+    "test:e2e": "npm --prefix client run test:e2e"
+  }
+}

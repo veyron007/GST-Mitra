@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+.DS_Store
+server/uploads/
+client/cypress/screenshots/
+client/cypress/videos/
+.playwright-cli/
